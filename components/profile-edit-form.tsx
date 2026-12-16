@@ -42,6 +42,8 @@ interface ProfileEditFormProps {
 export function ProfileEditForm({ profile }: ProfileEditFormProps) {
   const router = useRouter();
   const [usernameAvailable, setUsernameAvailable] = useState<boolean | null>(null);
+  // 닉네임 확인 자체가 실패했는지 여부 (중복과 구분)
+  const [usernameCheckFailed, setUsernameCheckFailed] = useState(false);
 
   // React Hook Form 초기화
   const form = useForm<UpdateProfileInput>({
@@ -60,11 +62,13 @@ export function ProfileEditForm({ profile }: ProfileEditFormProps) {
   const checkUsername = useDebouncedCallback(async (username: string) => {
     if (!username || username === profile.username) {
       setUsernameAvailable(null);
+      setUsernameCheckFailed(false);
       return;
     }
 
-    const { available } = await checkUsernameAction(username);
-    setUsernameAvailable(available);
+    const { available, error } = await checkUsernameAction(username);
+    setUsernameCheckFailed(!!error);
+    setUsernameAvailable(error ? null : available);
   }, 300);
 
   useEffect(() => {
@@ -138,6 +142,11 @@ export function ProfileEditForm({ profile }: ProfileEditFormProps) {
                   <FormDescription>
                     3-20자의 영문, 숫자, 한글, 언더스코어(_)만 사용 가능합니다.
                   </FormDescription>
+                  {usernameCheckFailed && (
+                    <p className="text-sm text-amber-500">
+                      닉네임 확인 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요
+                    </p>
+                  )}
                   {usernameAvailable === false && (
                     <p className="text-sm text-red-500">이미 사용 중인 닉네임입니다</p>
                   )}

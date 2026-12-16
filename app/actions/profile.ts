@@ -68,8 +68,16 @@ export async function setupProfileAction(
       };
     }
 
-    // 3. 닉네임 중복 확인
-    const isAvailable = await checkUsernameAvailability(validatedFields.data.username, user.id);
+    // 3. 닉네임 중복 확인 (조회 실패는 중복과 구분)
+    let isAvailable: boolean;
+    try {
+      isAvailable = await checkUsernameAvailability(validatedFields.data.username, user.id);
+    } catch {
+      return {
+        success: false,
+        message: "닉네임 확인 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.",
+      };
+    }
 
     if (!isAvailable) {
       return {
@@ -170,7 +178,15 @@ export async function updateProfileAction(
 
     // 3. 닉네임 변경 시 중복 확인
     if (validatedFields.data.username && validatedFields.data.username.trim() !== "") {
-      const isAvailable = await checkUsernameAvailability(validatedFields.data.username, user.id);
+      let isAvailable: boolean;
+      try {
+        isAvailable = await checkUsernameAvailability(validatedFields.data.username, user.id);
+      } catch {
+        return {
+          success: false,
+          message: "닉네임 확인 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.",
+        };
+      }
 
       if (!isAvailable) {
         return {
@@ -247,7 +263,9 @@ export async function updateProfileAction(
  * }, 300);
  * ```
  */
-export async function checkUsernameAction(username: string): Promise<{ available: boolean }> {
+export async function checkUsernameAction(
+  username: string
+): Promise<{ available: boolean; error?: boolean }> {
   try {
     const supabase = await createClient();
 
@@ -260,6 +278,7 @@ export async function checkUsernameAction(username: string): Promise<{ available
 
     return { available: isAvailable };
   } catch {
-    return { available: false };
+    // 조회 실패: 중복(available=false)과 구분하기 위해 error 플래그 전달
+    return { available: false, error: true };
   }
 }
